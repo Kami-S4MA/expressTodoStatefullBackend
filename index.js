@@ -1,24 +1,22 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path')
+const path = require('path');
+
+const repository = require('./persistance');
 
 const app = express();
 app.use(cors())
 
+const PORT = process.env.PORT || 3000
 const TODO_PATH = '/todo'
 
 app.use(express.json())
 
 app.use(express.static(path.join(__dirname, 'public')))
 
-var counter = 3
 
-var todos = [{
-  'todoid': 1, 'todo': 'Stay alive', 'checked': false
-},
-{
-  'todoid': 2, 'todo': 'eat', 'checked': true
-}];
+// --------------- controllers/ routes ---------------
+
 
 app.get('/health', (req,res) => {
   res.status(200).send("Hello World!")
@@ -26,14 +24,13 @@ app.get('/health', (req,res) => {
 
 
 app.get(`${TODO_PATH}/`, (req, res) => {
-  res.status(200).send(todos)
+  res.status(200).send(repository.getAllTodos())
 });
 
 
 app.post(`${TODO_PATH}/`, (req, res) => {
   const{todo} = req.body
-  const newTodo = {"todoid":counter++, "todo":todo, "checked":false}
-  todos.push(newTodo)
+  let newTodo = repository.save({"todo":todo, "checked":false})
 
   res.status(201).send(newTodo)
 })
@@ -42,11 +39,9 @@ app.delete(`${TODO_PATH}/:todoid`, (req,res) => {
 
   const{todoid} = req.params
 
-  const oldLength = todos.length
+  const deleted = repository.deleteTodoById(todoid)
 
-  todos = todos.filter(item => item.todoid != todoid)
-
-  if (oldLength === todos.length) 
+  if (!deleted) 
     res.status(404).send("Todo with given id not present")
   
   else res.status(204).end()
@@ -57,16 +52,18 @@ app.patch(`${TODO_PATH}/:todoid`, (req,res) => {
   const{todoid} = req.params
   const{todo, checked} = req.body
 
-  for (let i = 0; i < todos.length; i++){
-    if (todos[i].todoid == parseInt(todoid)){
-      todos[i].todo = todo ?? todos[i].todo
-      todos[i].checked = checked ?? todos[i].checked
-      res.status(200).send(todos[i])
-    }
-  }
-  res.status(404).end()
+  const savedTodo = repository.findTodoById(parseInt(todoid))
+
+  if (!savedTodo) return res.status(404).end()
+
+  savedTodo.todo = todo ?? todos[i].todo
+  savedTodo.checked = checked ?? todos[i].checked
+
+  const updatedTodo = repository.save(savedTodo)
+  res.status(200).send(updatedTodo)
+
 })
 
 
-app.listen(process.env.PORT || 3000, () => {console.log('http://localhost:3000')})
+app.listen(PORT, () => {console.log(`The application successfully started at: http://localhost:${PORT}`)})
 
