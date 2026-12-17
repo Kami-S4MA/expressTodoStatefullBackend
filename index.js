@@ -56,8 +56,8 @@ app.patch(`${TODO_PATH}/:todoid`, (req,res) => {
 
   if (!savedTodo) return res.status(404).end()
 
-  savedTodo.todo = todo ?? todos[i].todo
-  savedTodo.checked = checked ?? todos[i].checked
+  savedTodo.todo = todo ?? savedTodo.todo
+  savedTodo.checked = checked ?? savedTodo.checked
 
   const updatedTodo = repository.save(savedTodo)
   res.status(200).send(updatedTodo)
